@@ -610,7 +610,7 @@ const transformOpenApiSchemaToGemini = (schemaNode, rootSchema, visited = new Se
   const unsupportedKeys = [
     'title', '$schema', '$ref', 'strict', 'exclusiveMaximum',
     'exclusiveMinimum', 'additionalProperties', 'oneOf', 'default', // default 已处理，删除
-    '$defs'
+    '$defs', 'contentEncoding', 'contentMediaType'
   ];
   unsupportedKeys.forEach(key => delete schemaNode[key]);
 
@@ -803,6 +803,7 @@ const transformFnResponse = ({ content, tool_call_id }, parts) => {
   }
   parts[i] = {
     functionResponse: {
+      id: tool_call_id.startsWith("call_") ? null : tool_call_id,
       name,
       response,
     }
@@ -831,6 +832,7 @@ const transformFnCalls = (message) => {
 
     const part = {
       functionCall: {
+        id: id.startsWith("call_") ? null : id,
         name,
         args,
       }
@@ -1029,10 +1031,10 @@ const transformMessages = async (messages, model) => {
         continue;
       case "tool":
         let { role: r, parts: p } = contents[contents.length - 1] ?? {};
-        if (r !== "function") {
+        if (r !== "user") {
           const calls = p?.calls;
           p = []; p.calls = calls;
-          contents.push({ role: "function", parts: p });
+          contents.push({ role: "user", parts: p });
         }
         transformFnResponse(item, p);
         continue;
